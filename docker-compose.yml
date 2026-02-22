@@ -1,0 +1,43 @@
+version: '3.8'
+
+services:
+  stb-monitor:
+    build: .
+    container_name: stb-monitor
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    environment:
+      - PORT=3000
+      - NODE_ENV=production
+    # Mount host system paths for real monitoring data
+    volumes:
+      - /proc:/host/proc:ro
+      - /sys:/host/sys:ro
+      - /:/host/root:ro,rslave
+    # Required for reading host network, thermal, and hardware info
+    privileged: false
+    cap_add:
+      - SYS_PTRACE
+    pid: "host"
+    network_mode: host
+    # Resource limits — keep it light
+    deploy:
+      resources:
+        limits:
+          cpus: '0.20'
+          memory: 64M
+        reservations:
+          cpus: '0.05'
+          memory: 32M
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:3000/api/status"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "5m"
+        max-file: "2"
